@@ -202,10 +202,16 @@ const SITEMAP_STATIC = ["/", "/produits", "/a-propos", "/contact", "/livraison",
 const escXml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 async function sitemap(req, env, ctx) {
   const cache = caches.default;
-  const key = new Request(new URL("/sitemap.xml", req.url));
+  // Cle versionnee : l'ancienne entree servait Content-Type text/html
+  // (Google refusait de lire le sitemap, 21/12/2026).
+  const key = new Request(new URL("/sitemap.xml?v=2", req.url));
   try {
     const hit = await cache.match(key);
-    if (hit) return hit;
+    if (hit) {
+      const h = new Headers(hit.headers);
+      h.set("Content-Type", "application/xml; charset=utf-8");
+      return new Response(hit.body, { status: hit.status, headers: h });
+    }
   } catch {}
   try {
     const meta = await (await fetch(CATALOG_ORIGIN + "/api/v1/meta")).json();
